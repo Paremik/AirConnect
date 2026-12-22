@@ -1,0 +1,59 @@
+*.iml
+.gradle
+/local.properties
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+/.idea/**/*
+!/.idea/codeStyles/
+!/.idea/codeStyles/**/*
+*.jks
+.local/*
+/fastlane/report.xml
+/fastlane/Appfile
+/fastlane/README.md
+.kotlin
+# Screenshot test reference images (ephemeral, regenerated on demand)
+app/src/screenshotTest*/reference/
+# Play Store phone screenshots: commit only en-US.
+# Full localization is uploaded by occasional manual regen + screenshots_only;
+# Play Store retains previously-uploaded screenshots for locales not pushed.
+fastlane/metadata/android/*/images/phoneScreenshots/*.png
+!fastlane/metadata/android/en-US/images/phoneScreenshots/*.png
+.codex
+protocol-research/
+_site/
+.jekyll-cache/
+vendor/bundle/
+/.pi/*
+!/.pi/settings.json
+/docs/.bundle/
+/docs/vendor/
+/docs/CHANGELOG.md
+/docs/PRIVACY_POLICY.md
+/docs/SECURITY.md
+/docs/CNAME
+/docs/assets/banner.png
+/docs/assets/icon.png
+/docs/assets/dashboard.png
+/docs/assets/popup.png
+/docs/assets/device-settings.png
+/docs/_data/translation_status.json
+/tooling/docs/__pycache__/
+
+# AirConnect local artifacts and credentials
+**/build/
+*.apk
+*.aab
+*.apks
+*.keystore
+*.jks
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+local.properties
+*.log

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+
+    <style name="Notification">
+
+    </style>
+
+    <style name="Notification.Container">
+        <!--        <item name="android:background">?android:attr/colorBackground</item>-->
+    </style>
+
+    <style name="PodInfoItemIcon.Notification" parent="TextAppearance.Compat.Notification.Title">
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_width">20dp</item>
+        <item name="android:tintMode">src_in</item>
+        <item name="android:tint">@color/notification_icon_tint</item>
+    </style>
+
+
+    <style name="PodInfoItemText.Notification" parent="TextAppearance.Compat.Notification.Title">
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+
+
+
+
+    <style name="PodWidget">
+
+    </style>
+
+    <style name="PodWidget.Container">
+        <item name="android:background">@drawable/widget_container_bg</item>
+        <item name="android:theme">@style/Theme.Material3.DynamicColors.DayNight</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:id">@id/widget_root</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+
+    <!-- Notification RemoteViews are inflated by Android, without AppCompat. -->
+    <style name="NotificationIconTint">
+        <item name="android:tint">@color/notification_icon_tint</item>
+        <item name="android:tintMode">src_in</item>
+    </style>
+</resources>
