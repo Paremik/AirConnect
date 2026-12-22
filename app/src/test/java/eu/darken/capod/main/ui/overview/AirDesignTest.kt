@@ -22,11 +22,11 @@ import androidx.compose.ui.Modifier
 import org.robolectric.annotation.Config
 import testhelpers.compose.BaseComposeRobolectricTest
 
-@Config(qualifiers = "pl-rPL-w390dp-h844dp-night-xhdpi")
+@Config(qualifiers = "en-rUS-w390dp-h844dp-night-xhdpi")
 class AirDesignTest : BaseComposeRobolectricTest() {
     @Test fun overview() {
         val device = MockPodDataProvider.dualPodFullyLoaded().copy(
-            isSystemConnected = true, label = "Moje AirPods", profileAddress = "02:00:00:00:00:01",
+            isSystemConnected = true, label = "My AirPods", profileAddress = "02:00:00:00:00:01",
         )
         composeRule.setContent {
             CapodTheme(ThemeState(mode = ThemeMode.DARK)) {
@@ -34,7 +34,7 @@ class AirDesignTest : BaseComposeRobolectricTest() {
                     state = OverviewViewModel.State(
                         now = SystemTimeSource.now(), permissions = emptySet(), devices = listOf(device),
                         isDebug = false, isBluetoothEnabled = true, effectiveMode = MonitorMode.AUTOMATIC,
-                        profiles = listOf(MockPodDataProvider.profile("Moje AirPods", PodModel.AIRPODS_PRO2)),
+                        profiles = listOf(MockPodDataProvider.profile("My AirPods", PodModel.AIRPODS_PRO2)),
                         upgradeInfo = MockPodDataProvider.fossInfo(), showUnmatchedDevices = false,
                         showReactionsHint = false,
                     ),
@@ -43,9 +43,9 @@ class AirDesignTest : BaseComposeRobolectricTest() {
                 )
             }
         }
-        composeRule.onNodeWithText("Moje AirPods").assertIsDisplayed()
-        composeRule.onNodeWithText("Otoczenie").assertIsDisplayed()
-        composeRule.onNodeWithText("Ustawienia słuchawek").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("My AirPods").assertIsDisplayed()
+        composeRule.onNodeWithText("Hear through").assertIsDisplayed()
+        composeRule.onNodeWithText("Earbud settings").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun proThreeAutoPauseAndModes() {
@@ -63,8 +63,8 @@ class AirDesignTest : BaseComposeRobolectricTest() {
                 )
             }
         }
-        composeRule.onNodeWithText("Autopauza").performClick()
-        composeRule.onNodeWithText("Otoczenie").performClick()
+        composeRule.onNodeWithText("Auto-pause").performClick()
+        composeRule.onNodeWithText("Hear through").performClick()
         composeRule.runOnIdle {
             org.junit.Assert.assertTrue(paused)
             org.junit.Assert.assertEquals("TRANSPARENCY", sent?.name)
@@ -81,9 +81,9 @@ class AirDesignTest : BaseComposeRobolectricTest() {
                 )
             }
         }
-        composeRule.onNodeWithText("Automatyczne wstrzymywanie").assertDoesNotExist()
-        composeRule.onNodeWithText("Reakcje").performClick()
-        composeRule.onNodeWithText("Automatyczne wstrzymywanie").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Auto pause").assertDoesNotExist()
+        composeRule.onNodeWithText("Reactions").performClick()
+        composeRule.onNodeWithText("Auto pause").performScrollTo().assertIsDisplayed()
     }
 
     private fun pro3() = MockPodDataProvider.dualPodBatteries(model = PodModel.AIRPODS_PRO3).copy(
@@ -94,7 +94,7 @@ class AirDesignTest : BaseComposeRobolectricTest() {
         var closed = false
         val d = pro3()
         composeRule.setContent { MaterialTheme { PopUpContent(d, { closed = true }) } }
-        for (label in listOf("Lewa", "Prawa", "Etui")) composeRule.onNodeWithText(label).assertExists()
+        for (label in listOf("Left", "Right", "Case")) composeRule.onNodeWithText(label).assertExists()
         composeRule.onNode(hasClickAction()).performClick()
         composeRule.runOnIdle { check(closed) }
     }
@@ -110,9 +110,9 @@ class AirDesignTest : BaseComposeRobolectricTest() {
                 ProPreferences(d, {lid=it}, {connection=it}, {true})
             } }
         }
-        composeRule.onNodeWithText("Otwarcie etui, wyjmowanie i wkładanie słuchawek").performClick()
-        composeRule.onNodeWithText("Okno połączenia").performClick()
-        composeRule.onNodeWithText("Czas wyświetlania").performClick()
+        composeRule.onNodeWithText("Opening the case, removing or returning earbuds").performClick()
+        composeRule.onNodeWithText("Connection popup").performClick()
+        composeRule.onNodeWithText("Duration").performClick()
         composeRule.onNodeWithText("8 s").performClick()
         composeRule.runOnIdle {
             check(lid == !d.reactions.showPopUpOnCaseOpen)
@@ -128,12 +128,12 @@ class AirDesignTest : BaseComposeRobolectricTest() {
         window.isMainActivityVisible = true
         composeRule.setContent { MaterialTheme { window.ForegroundHost(Modifier) } }
         composeRule.runOnIdle { window.show(pro3()) }
-        composeRule.onNodeWithText("Etui").assertIsDisplayed()
+        composeRule.onNodeWithText("Case").assertIsDisplayed()
         composeRule.onNode(hasClickAction()).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Etui").assertDoesNotExist()
+        composeRule.onNodeWithText("Case").assertDoesNotExist()
         composeRule.runOnIdle { window.show(pro3()) }
-        composeRule.onNodeWithText("Etui").assertIsDisplayed()
+        composeRule.onNodeWithText("Case").assertIsDisplayed()
         composeRule.runOnIdle { window.close() }
     }
 
@@ -146,9 +146,9 @@ class AirDesignTest : BaseComposeRobolectricTest() {
             window.pauseActivity()
             window.show(pro3())
         }
-        composeRule.onNodeWithText("Etui").assertDoesNotExist()
+        composeRule.onNodeWithText("Case").assertDoesNotExist()
         composeRule.runOnIdle { window.resumeActivity() }
-        composeRule.onNodeWithText("Etui").assertIsDisplayed()
+        composeRule.onNodeWithText("Case").assertIsDisplayed()
         composeRule.runOnIdle { window.close() }
     }
 
@@ -162,7 +162,7 @@ class AirDesignTest : BaseComposeRobolectricTest() {
         composeRule.setContent { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
             if (visible.value) ProPreferences(d, {}, {}, { true })
         } } }
-        composeRule.onNodeWithText("Rozpocznij kalibrację").performScrollTo().assertIsEnabled().performClick()
+        composeRule.onNodeWithText("Start calibration").performScrollTo().assertIsEnabled().performClick()
         composeRule.runOnIdle {
             check(WearCalibration.active.value == checkNotNull(d.profileId))
             visible.value = false
@@ -178,11 +178,11 @@ class AirDesignTest : BaseComposeRobolectricTest() {
         composeRule.setContent { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
             ProPreferences(d, {}, {}, { true })
         } } }
-        composeRule.onNodeWithText("Rozpocznij kalibrację").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("Start calibration").performScrollTo().assertIsNotEnabled()
         for ((key, text) in listOf(
-            "compact" to "Małe okno połączenia", "motion" to "Ogranicz ruch",
-            "quiet" to "Redukcja hałasu po założeniu obu słuchawek",
-            "history" to "Zapisuj odczyty na telefonie"
+            "compact" to "Compact connection popup", "motion" to "Reduce motion",
+            "quiet" to "Noise cancellation with both earbuds in",
+            "history" to "Save readings on this phone"
         )) {
             check(!prefs.getBoolean("$key.$id",false))
             composeRule.onNodeWithText(text).performScrollTo().performClick()
