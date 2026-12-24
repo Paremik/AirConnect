@@ -15,6 +15,18 @@ internal object WearCalibration {
         context.podOptions().getLong("wearDelay.$id", DEFAULT).coerceIn(DEFAULT, 3000L)
 }
 
+// Do not accept a stationary cached reading as evidence that the sensors are live.
+internal class WearCheck(private val session: Instant, private val initial: Instant?) {
+    private var removedAt: Instant? = null
+    val needsReturn get() = removedAt != null
+    fun verified(link: Instant?, report: Instant?, wear: Pair<Boolean, Boolean>?): Boolean {
+        if (link != session || report == null || report < session ||
+            (initial != null && report <= initial) || wear == null) return false
+        if (wear.first != wear.second) removedAt = report
+        return wear.first && wear.second && removedAt?.let { report > it } == true
+    }
+}
+
 internal class FitTrial(val session: Instant, val start: Long) {
     private var outSince: Long? = null
     var longest = 0L
@@ -37,6 +49,14 @@ internal class FitTrial(val session: Instant, val start: Long) {
     fun result(now: Long): Long? =
         if (valid && now - start in 12000L..13500L && outSince == null)
             maxOf(WearCalibration.DEFAULT, longest + 500L) else null
+}
+
+internal class FirstWear {
+    private var used: Instant? = null
+    fun allowed(session: Instant?, lastMusic: Instant?, now: Instant): Boolean =
+        session != null && used != session && (lastMusic == null || lastMusic < session) &&
+            !now.isBefore(session) && now <= session.plusSeconds(45)
+    fun consume(session: Instant?) { used = session }
 }
 
 internal class ResumePermit {

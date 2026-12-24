@@ -100,6 +100,9 @@ fun DualPodsCard(
     val context = LocalContext.current
 
     if (!isCollapsed && device.model == PodModel.AIRPODS_PRO3) {
+        androidx.compose.material3.MaterialTheme(colorScheme = amoledColors) {
+            androidx.compose.material3.Surface(color = androidx.compose.ui.graphics.Color.Black,
+                shape = RoundedCornerShape(28.dp)) {
         ProDashboard(
             device, now, onToggleCollapse, onAncModeChange,
             onAutoPause?.takeIf { device.hasSelectedPairedDevice && isPro },
@@ -109,6 +112,8 @@ fun DualPodsCard(
                 device, showDebug, now, batteryEstimate, onAncModeChange,
                 onDeviceSettings = null, onConversationChange = null, detailsOnly = true,
             )
+        }
+            }
         }
         return
     }

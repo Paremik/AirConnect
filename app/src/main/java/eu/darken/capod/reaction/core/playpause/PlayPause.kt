@@ -35,6 +35,7 @@ class PlayPause @Inject constructor(
 
     fun monitor(context: android.content.Context? = null) = run {
         val permit = ResumePermit()
+        val firstWear = FirstWear()
         fun now() = System.nanoTime() / 1000000
         var pendingPlayConfirmation: PendingPlayConfirmation? = null
         var pendingPauseDebounce: PendingPauseDebounce? = null
@@ -196,6 +197,8 @@ class PlayPause @Inject constructor(
 
                 val isCurrentlyPlaying = mediaControl.isPlaying
                 val guarded = context != null && current.model == eu.darken.capod.pods.core.apple.PodModel.AIRPODS_PRO3
+                val allowStart = reactions.startMusicOnWear && (!guarded ||
+                    firstWear.allowed(current.audioSessionStart, mediaControl.lastMusicAt, Instant.now()))
                 val wasRecentlyPausedByUs = mediaControl.wasRecentlyPausedByCap &&
                     (!guarded || (!isCurrentlyPlaying && permit.valid(now())))
 
@@ -208,7 +211,7 @@ class PlayPause @Inject constructor(
                     onePodMode = reactions.onePodMode,
                     isCurrentlyPlaying = isCurrentlyPlaying,
                     wasRecentlyPausedByUs = wasRecentlyPausedByUs,
-                    startMusicOnWear = reactions.startMusicOnWear,
+                    startMusicOnWear = allowStart,
                 )
 
                 // BLE-only autoplay confirmation only applies to UNAUTHENTICATED sources.
@@ -234,7 +237,7 @@ class PlayPause @Inject constructor(
                     shouldStageBleOnlyPlay = shouldStageBleOnlyPlay,
                     isCurrentlyPlaying = isCurrentlyPlaying,
                     wasRecentlyPausedByUs = wasRecentlyPausedByUs,
-                    startMusicOnWear = reactions.startMusicOnWear,
+                    startMusicOnWear = allowStart,
                 )
                 pendingPlayConfirmation = confirmation.pending
 
@@ -290,6 +293,7 @@ class PlayPause @Inject constructor(
                     decision.shouldPlay && reactions.autoPlay -> {
                         log(TAG) { "autoPlay is triggered, sendPlay() - ${decision.reason}" }
                         permit.clear()
+                        if (guarded) firstWear.consume(current.audioSessionStart)
                         mediaControl.sendPlay()
                     }
 

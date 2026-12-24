@@ -12,7 +12,7 @@ object BuildConfigWrap {
     val BUILD_TYPE: BuildType = when (val typ = getBuildConfigValue("BUILD_TYPE") as String) {
         "debug" -> BuildType.DEV
         "beta" -> BuildType.BETA
-        "release" -> BuildType.RELEASE
+        "release", "personal" -> BuildType.RELEASE
         else -> throw IllegalArgumentException("Unknown buildtype: $typ")
     }
 

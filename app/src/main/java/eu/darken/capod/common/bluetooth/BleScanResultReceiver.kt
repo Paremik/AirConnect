@@ -5,6 +5,7 @@ import android.bluetooth.le.ScanResult
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.IntentCompat
 import dagger.hilt.android.AndroidEntryPoint
 import eu.darken.capod.common.BuildConfigWrap
 import eu.darken.capod.common.coroutine.AppScope
@@ -43,7 +44,9 @@ class BleScanResultReceiver : BroadcastReceiver() {
         val callbackType = intent.getIntExtra(BluetoothLeScanner.EXTRA_CALLBACK_TYPE, -1)
         log(TAG, VERBOSE) { "callbackType=$callbackType" }
 
-        val scanResults = intent.getParcelableArrayListExtra<ScanResult>(BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT)
+        val scanResults = IntentCompat.getParcelableArrayListExtra(
+            intent, BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT, ScanResult::class.java
+        )
         log(TAG, VERBOSE) { "scanResults=${scanResults?.logSummary() ?: "count=0"}" }
 
         if (scanResults == null) {
@@ -54,8 +57,7 @@ class BleScanResultReceiver : BroadcastReceiver() {
         val pending = goAsync()
         appScope.launch {
             scanResultForwarder.forward(scanResults)
-            pending.finish()
-        }
+        }.invokeOnCompletion { pending.finish() }
     }
 
     companion object {

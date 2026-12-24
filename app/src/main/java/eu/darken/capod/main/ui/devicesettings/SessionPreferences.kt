@@ -42,7 +42,7 @@ internal fun SessionPreferences(device: PodDevice, id: String) = key(id) {
 
     @Composable fun group(title: Int, body: @Composable ColumnScope.() -> Unit) {
         Text(stringResource(title), Modifier.padding(vertical = 14.dp),style = MaterialTheme.typography.titleMedium)
-        Surface(shape = RoundedCornerShape(22.dp),color = Color(0xFF19191B)) {
+        Surface(shape = RoundedCornerShape(22.dp),color = Color(0xFF19191B), contentColor = Color.White) {
             Column(Modifier.fillMaxWidth(),content = body)
         }
     }
@@ -163,6 +163,8 @@ private fun FitPanel(device: PodDevice, id: String) {
     val both = device.reliableWear?.let { it.first && it.second }
     val latestSession by rememberUpdatedState(session)
     val latestBoth by rememberUpdatedState(both)
+    val latestDevice by rememberUpdatedState(device)
+    var step by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(id) {
         onPauseOrDispose {
             if (trial != null) {
@@ -174,12 +176,27 @@ private fun FitPanel(device: PodDevice, id: String) {
     }
     val run = trial
     if (run != null) {
-        SideEffect { run.sample(SystemClock.elapsedRealtime(), session, both) }
+        SideEffect { if (step == 0) run.sample(SystemClock.elapsedRealtime(), session, both) }
         LaunchedEffect(run) {
             while (true) {
                 val now = SystemClock.elapsedRealtime()
                 if (!run.sample(now, latestSession, latestBoth) || now - run.start >= 12000) {
-                    val result = run.result(now)
+                    val measured = run.result(now)
+                    var result: Long? = null
+                    if (measured != null) {
+                        val check = WearCheck(run.session, latestDevice.aap?.placementAt)
+                        step = 1
+                        while (SystemClock.elapsedRealtime() - now < 20000L && latestSession == run.session) {
+                            val d = latestDevice
+                            if (d.reliableWear == null) break
+                            if (check.verified(latestSession, d.aap?.placementAt, d.reliableWear)) {
+                                result = measured
+                                break
+                            }
+                            if (check.needsReturn) step = 2
+                            kotlinx.coroutines.delay(80)
+                        }
+                    }
                     if (result != null) {
                         prefs.edit { putLong("wearDelay.$id", result) }
                         threshold = result
@@ -201,10 +218,14 @@ private fun FitPanel(device: PodDevice, id: String) {
     }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(AirR.string.fit_delay, threshold), color = accent)
-        Text(stringResource(AirR.string.fit_help), style = MaterialTheme.typography.bodyMedium)
+        if (step == 0 || run == null) Text(stringResource(AirR.string.fit_help), style = MaterialTheme.typography.bodyMedium)
         if (run != null) {
-            LinearProgressIndicator(progress = { (12 - seconds) / 12f }, modifier = Modifier.fillMaxWidth())
-            Text(stringResource(AirR.string.fit_timer, seconds))
+            LinearProgressIndicator(progress = { if (step > 0) 1f else (12 - seconds) / 12f }, modifier = Modifier.fillMaxWidth())
+            when (step) {
+                1 -> Text(stringResource(AirR.string.ac_remove), color = accent)
+                2 -> Text(stringResource(AirR.string.ac_return), color = accent)
+                else -> Text(stringResource(AirR.string.fit_timer, seconds))
+            }
             TextButton(onClick = {
                 trial = null
                 WearCalibration.active.compareAndSet(id, null)
@@ -214,6 +235,7 @@ private fun FitPanel(device: PodDevice, id: String) {
             if (session == null || both != true) Text(stringResource(AirR.string.fit_wait))
             Button(enabled = session != null && both == true, onClick = {
                 if (session != null && both == true && WearCalibration.active.compareAndSet(null, id)) {
+                    step = 0
                     seconds = 12
                     message = 0
                     trial = FitTrial(session, SystemClock.elapsedRealtime())

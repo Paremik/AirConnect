@@ -170,6 +170,13 @@ class PopUpWindow @Inject constructor(
         }
     }
 
+    // Use the ordinary slide/fade exit. Never delay it for a synthetic hinge pose.
+    internal fun finishCase(device: PodDevice) {
+        val visible = foreground.value?.takeIf { it.second.visible }?.first ?: deviceState?.value
+        if (pending?.device?.profileId == device.profileId) pending = null
+        if (visible != null && visible.profileId == device.profileId) close()
+    }
+
     fun close(): Unit = try {
         pending = null
         log(TAG, INFO) { "close()" }

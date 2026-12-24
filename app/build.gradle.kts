@@ -10,6 +10,22 @@ plugins {
 }
 apply(plugin = "dagger.hilt.android.plugin")
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        freeCompilerArgs.addAll(
+            "-opt-in=kotlin.ExperimentalStdlibApi",
+            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
+            "-opt-in=kotlinx.coroutines.FlowPreview",
+            "-opt-in=kotlin.time.ExperimentalTime",
+            "-opt-in=kotlin.RequiresOptIn",
+            "-opt-in=kotlin.ExperimentalUnsignedTypes",
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
+            "-Xannotation-default-target=param-property"
+        )
+    }
+}
+
 android {
     compileSdk = projectConfig.compileSdk
 
@@ -76,6 +92,14 @@ android {
             proguardFiles(*customProguardRules.toList().toTypedArray())
             proguardFiles("proguard-rules-debug.pro")
         }
+        // Local upgrade path for the existing installation. No debug source set or debug receiver.
+        create("personal") {
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
         create("beta") {
             lint {
                 abortOnError = true
@@ -112,20 +136,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs = freeCompilerArgs + listOf(
-            "-opt-in=kotlin.ExperimentalStdlibApi",
-            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-            "-opt-in=kotlinx.coroutines.FlowPreview",
-            "-opt-in=kotlin.time.ExperimentalTime",
-            "-opt-in=kotlin.RequiresOptIn",
-            "-opt-in=kotlin.ExperimentalUnsignedTypes",
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
-            "-Xannotation-default-target=param-property"
-        )
-    }
-
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -139,6 +149,9 @@ android {
 }
 
 androidComponents {
+    beforeVariants(selector().withBuildType("personal")) { variant ->
+        variant.enable = variant.productFlavors.any { it.second == "foss" }
+    }
     onVariants { variant ->
         val buildType = variant.buildType ?: return@onVariants
         if (buildType != "release" && buildType != "beta") return@onVariants

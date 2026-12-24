@@ -3,6 +3,7 @@ package eu.darken.capod.main.ui.settings
 import eu.darken.capod.common.settings.SettingsSection
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.twotone.ArrowBack
 import androidx.compose.material.icons.twotone.Book
@@ -27,7 +28,7 @@ import eu.darken.capod.R
 import eu.darken.capod.common.compose.Preview2
 import eu.darken.capod.common.compose.PreviewWrapper
 import eu.darken.capod.common.BuildConfigWrap
-import eu.darken.capod.common.PrivacyPolicy
+import app.airconnect.strings.R as AirR
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.darken.capod.common.error.ErrorEventHandler
 import eu.darken.capod.common.navigation.Nav
@@ -40,6 +41,8 @@ fun SettingsScreenHost(vm: SettingsViewModel = hiltViewModel()) {
     ErrorEventHandler(vm)
     NavigationEventHandler(vm)
 
+    val info = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    if (info.intValue != 0) LocalInfo(info.intValue) { info.intValue = 0 }
     val state by vm.state.collectAsStateWithLifecycle(initialValue = null)
     state?.let {
         SettingsScreen(
@@ -49,11 +52,11 @@ fun SettingsScreenHost(vm: SettingsViewModel = hiltViewModel()) {
             onDeviceManager = { vm.navTo(Nav.Main.DeviceManager) },
             onUpgradeStatus = { vm.navTo(Nav.Main.Upgrade(manage = true)) },
             onSupport = { vm.navTo(Nav.Settings.Support) },
-            onWiki = { vm.openUrl("https://capod.darken.eu/setup") },
-            onChangelog = { vm.openUrl("https://capod.darken.eu/changelog") },
-            onHelpTranslate = { vm.openUrl("https://crowdin.com/project/capod") },
+            onWiki = { info.intValue = AirR.string.ac_guide },
+            onChangelog = { info.intValue = AirR.string.ac_changes },
+            onHelpTranslate = { info.intValue = AirR.string.ac_languages },
             onAcknowledgements = { vm.navTo(Nav.Settings.Acknowledgements) },
-            onPrivacyPolicy = { vm.openUrl(PrivacyPolicy.URL) },
+            onPrivacyPolicy = { info.intValue = AirR.string.ac_privacy },
             onSponsor = { url -> vm.openUrl(url) },
         )
     }
@@ -100,16 +103,16 @@ fun SettingsScreen(
             item {
                 SettingsSection {
                     SettingsBaseItem(
-                        title = stringResource(R.string.settings_general_label),
-                        subtitle = stringResource(R.string.settings_general_description),
-                        icon = Icons.TwoTone.Settings,
-                        onClick = onGeneralSettings,
-                    )
-                    SettingsBaseItem(
                         title = stringResource(R.string.settings_devices_label),
                         subtitle = stringResource(R.string.settings_devices_description),
                         icon = Icons.TwoTone.DevicesOther,
                         onClick = onDeviceManager,
+                    )
+                    SettingsBaseItem(
+                        title = stringResource(AirR.string.ac_general),
+                        subtitle = stringResource(R.string.settings_general_description),
+                        icon = Icons.TwoTone.Settings,
+                        onClick = onGeneralSettings,
                     )
                 }
             }
@@ -125,8 +128,8 @@ fun SettingsScreen(
                         onClick = onSupport,
                     )
                     SettingsBaseItem(
-                        title = stringResource(R.string.settings_wiki_label),
-                        subtitle = stringResource(R.string.settings_wiki_description),
+                        title = stringResource(AirR.string.ac_guide_title),
+                        subtitle = stringResource(AirR.string.airconnect_welcome),
                         icon = Icons.AutoMirrored.TwoTone.MenuBook,
                         onClick = onWiki,
                     )
@@ -141,8 +144,8 @@ fun SettingsScreen(
                         onClick = onChangelog,
                     )
                     SettingsBaseItem(
-                        title = stringResource(R.string.help_translate_label),
-                        subtitle = stringResource(R.string.help_translate_description),
+                        title = stringResource(AirR.string.ac_languages_title),
+                        subtitle = stringResource(AirR.string.ac_languages_short),
                         icon = Icons.TwoTone.Translate,
                         onClick = onHelpTranslate,
                     )
@@ -180,5 +183,17 @@ private fun SettingsScreenPreview() = PreviewWrapper {
         onAcknowledgements = {},
         onPrivacyPolicy = {},
         onSponsor = {},
+    )
+}
+
+@Composable
+internal fun LocalInfo(body: Int, close: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.app_name)) },
+        text = { Text(stringResource(body), Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = close) {
+            Text(stringResource(android.R.string.ok))
+        } },
     )
 }

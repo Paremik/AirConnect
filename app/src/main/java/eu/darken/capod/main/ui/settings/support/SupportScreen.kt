@@ -39,6 +39,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,9 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import eu.darken.capod.R
-import eu.darken.capod.common.PrivacyPolicy
 import eu.darken.capod.common.SystemTimeSource
-import eu.darken.capod.common.WebpageTool
 import eu.darken.capod.common.compose.ConfirmationDialog
 import eu.darken.capod.common.compose.Preview2
 import eu.darken.capod.common.compose.PreviewWrapper
@@ -88,6 +87,8 @@ fun SupportScreenHost(vm: SupportViewModel = hiltViewModel()) {
 
     val state by vm.state.collectAsStateWithLifecycle(initialValue = null)
 
+    var localInfo by remember { mutableIntStateOf(0) }
+    if (localInfo != 0) eu.darken.capod.main.ui.settings.LocalInfo(localInfo) { localInfo = 0 }
     var dialog by remember { mutableStateOf<SupportDialog?>(null) }
 
     LaunchedEffect(Unit) {
@@ -118,7 +119,7 @@ fun SupportScreenHost(vm: SupportViewModel = hiltViewModel()) {
                     vm.startDebugLog()
                 },
                 onOpenPrivacyPolicy = {
-                    WebpageTool(context).open(PrivacyPolicy.URL)
+                    localInfo = app.airconnect.strings.R.string.ac_privacy
                 },
                 onDismiss = { dialog = null },
             )
@@ -180,10 +181,7 @@ fun SupportScreenHost(vm: SupportViewModel = hiltViewModel()) {
         SupportScreen(
             state = it,
             onNavigateUp = { vm.navUp() },
-            onContactDeveloper = { vm.goToContactSupport() },
-            onDiscord = { vm.openUrl("https://discord.gg/rrxxng35jq") },
-            onIssueTracker = { vm.openUrl("https://github.com/d4rken-org/capod/issues") },
-            onWiki = { vm.openUrl("https://capod.darken.eu/setup") },
+            onWiki = { localInfo = app.airconnect.strings.R.string.ac_guide },
             onTroubleShooter = { vm.goToTroubleShooter() },
             onDebugLogToggle = { vm.onDebugLogToggle() },
             onOpenSession = { vm.openSession(it) },
@@ -198,9 +196,6 @@ fun SupportScreenHost(vm: SupportViewModel = hiltViewModel()) {
 fun SupportScreen(
     state: SupportViewModel.State,
     onNavigateUp: () -> Unit,
-    onContactDeveloper: () -> Unit,
-    onDiscord: () -> Unit,
-    onIssueTracker: () -> Unit,
     onWiki: () -> Unit,
     onTroubleShooter: () -> Unit,
     onDebugLogToggle: () -> Unit,
@@ -246,34 +241,10 @@ fun SupportScreen(
             }
             item {
                 SettingsBaseItem(
-                    title = stringResource(R.string.settings_wiki_label),
-                    subtitle = stringResource(R.string.settings_wiki_description),
+                    title = stringResource(app.airconnect.strings.R.string.ac_guide_title),
+                    subtitle = stringResource(app.airconnect.strings.R.string.airconnect_welcome),
                     icon = Icons.AutoMirrored.TwoTone.MenuBook,
                     onClick = onWiki,
-                )
-            }
-            item {
-                SettingsBaseItem(
-                    title = stringResource(R.string.issue_tracker_label),
-                    subtitle = stringResource(R.string.issue_tracker_description),
-                    iconPainter = painterResource(R.drawable.ic_github_onsurface),
-                    onClick = onIssueTracker,
-                )
-            }
-            item {
-                SettingsBaseItem(
-                    title = stringResource(R.string.discord_label),
-                    subtitle = stringResource(R.string.discord_description),
-                    iconPainter = painterResource(R.drawable.ic_discord_onsurface),
-                    onClick = onDiscord,
-                )
-            }
-            item {
-                SettingsBaseItem(
-                    title = stringResource(R.string.support_contact_label),
-                    subtitle = stringResource(R.string.support_contact_desc),
-                    iconPainter = painterResource(R.drawable.ic_contact_support_24),
-                    onClick = onContactDeveloper,
                 )
             }
             item {
@@ -523,9 +494,6 @@ private fun SupportScreenPreview() = PreviewWrapper {
     SupportScreen(
         state = SupportViewModel.State(),
         onNavigateUp = {},
-        onContactDeveloper = {},
-        onDiscord = {},
-        onIssueTracker = {},
         onWiki = {},
         onTroubleShooter = {},
         onDebugLogToggle = {},

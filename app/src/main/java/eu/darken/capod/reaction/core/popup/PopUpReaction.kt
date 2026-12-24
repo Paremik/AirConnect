@@ -38,14 +38,27 @@ class PopUpReaction @Inject constructor(
         var previousProfile: String? = null
         var previousLid: DualApplePods.LidState? = null
         var shown = false
+        var lastOpenAt: Instant? = null
         combine(deviceMonitor.primaryDeviceByTier, ticks) { device, _ -> device }.collect { device ->
             val profile = device?.profileId
             val lid = device?.caseLidState?.takeIf {
                 device.reactions.showPopUpOnCaseOpen &&
                     (it != DualApplePods.LidState.OPEN || isCaseOpenBroadcastFresh(device))
             }
-            if (previousProfile != profile || lid != DualApplePods.LidState.OPEN) {
-                if (shown) emit(Event.PopupHide(timeSource.now()))
+            // An out-of-case earbud can briefly replace a valid case broadcast.
+            // Only a real close, loss of eligibility or expiry should dismiss this card.
+            if (lid == DualApplePods.LidState.OPEN) lastOpenAt = device?.ble?.seenLastAt
+            val hold = shown && profile != null && profile == previousProfile &&
+                device.reactions.showPopUpOnCaseOpen && lid != DualApplePods.LidState.CLOSED &&
+                lastOpenAt?.let { Duration.between(it, timeSource.now()) <= CASE_OPEN_STALE_TIMEOUT } == true
+            if (previousProfile != profile || (lid != DualApplePods.LidState.OPEN && !hold)) {
+                if (shown) {
+                    val closing = device?.takeIf {
+                        previousProfile == profile && lid == DualApplePods.LidState.CLOSED &&
+                            it.model == eu.darken.capod.pods.core.apple.PodModel.AIRPODS_PRO3
+                    }
+                    emit(Event.PopupHide(timeSource.now(), closing))
+                }
                 shown = false
             }
             if (device != null && lid == DualApplePods.LidState.CLOSED &&
@@ -230,6 +243,7 @@ class PopUpReaction @Inject constructor(
                     if (inside) returned.add(side) else extracted.add(side)
                 }
             }
+            if (device.caseLidState == DualApplePods.LidState.CLOSED) return@collect
             if (returned.isNotEmpty() || extracted.isNotEmpty())
                 emit(Event.PopupShow(timeSource.now(), device, returned, extracted))
         }
@@ -239,13 +253,17 @@ class PopUpReaction @Inject constructor(
 
     fun monitor(): Flow<Event> = flow {
         var owner: Trigger? = null
+        var ownerProfile: String? = null
         merge(
             monitorCase().map { Trigger.CASE to it },
             monitorConnection().map { Trigger.CONNECTION to it },
             monitorReturns().map { Trigger.RETURN to it },
         ).collect { (source, event) ->
             // A fading case signal must not dismiss a newer connection popup.
-            if (event is Event.PopupShow || source == owner) {
+            val closedProfile = (event as? Event.PopupHide)?.closingCase?.profileId
+            if (event is Event.PopupShow || source == owner ||
+                (closedProfile != null && closedProfile == ownerProfile)) {
+                ownerProfile = (event as? Event.PopupShow)?.device?.profileId
                 owner = if (event is Event.PopupShow) source else null
                 emit(event)
             }
@@ -262,6 +280,7 @@ class PopUpReaction @Inject constructor(
 
         data class PopupHide(
             val eventAt: Instant,
+            val closingCase: PodDevice? = null,
         ) : Event()
     }
 

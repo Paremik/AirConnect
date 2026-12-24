@@ -12,7 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,8 +37,10 @@ fun OnboardingScreenHost(vm: OnboardingViewModel = hiltViewModel()) {
     ErrorEventHandler(vm)
     NavigationEventHandler(vm)
 
+    val info = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (info.value) eu.darken.capod.main.ui.settings.LocalInfo(AirR.string.ac_privacy) { info.value = false }
     OnboardingScreen(
-        onPrivacyPolicy = { vm.openPrivacyPolicy() },
+        onPrivacyPolicy = { info.value = true },
         onContinue = { vm.finishOnboarding() },
     )
 }
@@ -47,72 +50,26 @@ fun OnboardingScreen(
     onPrivacyPolicy: () -> Unit,
     onContinue: () -> Unit,
 ) {
-    Scaffold { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(innerPadding)
-                .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(modifier = Modifier.height(48.dp))
-
-            Image(
-                painter = painterResource(R.drawable.device_airpods_pro2_both),
-                contentDescription = null,
-                modifier = Modifier.size(148.dp),
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Text(
-                text = stringResource(AirR.string.airconnect_welcome),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(AirR.string.airconnect_pair),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(R.string.onboarding_body3),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            FilledTonalButton(onClick = onPrivacyPolicy) {
-                Text(text = stringResource(R.string.settings_privacy_policy_label))
+    Scaffold(bottomBar = {
+        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()
+            .navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp).heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.general_continue_action))
+        }
+    }) { innerPadding ->
+        Column(Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(R.drawable.airconnect_pro_hero), null, Modifier.size(190.dp))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
+            Spacer(Modifier.height(18.dp))
+            Text(stringResource(AirR.string.airconnect_welcome), Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(AirR.string.airconnect_pair), Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.onboarding_body3), Modifier.fillMaxWidth())
+            androidx.compose.material3.TextButton(onClick = onPrivacyPolicy) {
+                Text(stringResource(R.string.settings_privacy_policy_label))
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Button(
-                onClick = onContinue,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 32.dp),
-            ) {
-                Text(text = stringResource(R.string.general_continue_action))
-            }
-
-            Spacer(modifier = Modifier.height(64.dp))
         }
     }
 }

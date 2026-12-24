@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.platform.LocalConfiguration
 import eu.darken.capod.main.ui.overview.cards.ProCase
 import eu.darken.capod.main.ui.overview.cards.Charge
+import eu.darken.capod.main.ui.overview.cards.slotStamp
 import eu.darken.capod.main.ui.overview.cards.amoledColors
 import eu.darken.capod.monitor.core.cachedBatteryFormatted
 import androidx.compose.animation.core.Animatable
@@ -284,7 +285,7 @@ private fun ProPopup(device: PodDevice, close: () -> Unit, modifier: Modifier, r
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth().padding(end = 34.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    if (compact) ProCase(device,Modifier.size(58.dp),popup = true)
+                    if (compact) ProCase(device,Modifier.size(58.dp))
                     Column(horizontalAlignment = if (compact) Alignment.Start else Alignment.CenterHorizontally) {
                 Text(device.getLabel(LocalContext.current), Modifier.padding(horizontal = if (compact) 8.dp else 16.dp),
                     style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -295,11 +296,12 @@ private fun ProPopup(device: PodDevice, close: () -> Unit, modifier: Modifier, r
                 }), color = if (device.isSystemConnected) Color(0xFF66E59A) else Color.LightGray)
                     }
                 }
-                if (!compact) ProCase(device, Modifier.fillMaxWidth().height((height * .22f).coerceIn(80f, 200f).dp), popup = true, returned = returned, extracted = extracted)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Charge(stringResource(AirR.string.airconnect_home_left),device.batteryLeft,device.isLeftPodCharging.takeUnless { device.slotSaved(BatteryType.LEFT) }, reduced = still)
-                    Charge(stringResource(AirR.string.airconnect_home_right),device.batteryRight,device.isRightPodCharging.takeUnless { device.slotSaved(BatteryType.RIGHT) }, reduced = still)
-                    Charge(stringResource(AirR.string.airconnect_popup_case),device.batteryCase,device.isCaseCharging.takeUnless { device.slotSaved(BatteryType.CASE) }, reduced = still)
+                if (!compact) ProCase(device, Modifier.fillMaxWidth().height((height * .26f).coerceIn(80f, 222f).dp), returned = returned, extracted = extracted)
+                val now = java.time.Instant.now()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Charge(stringResource(AirR.string.airconnect_home_left),device.batteryLeft,device.isLeftPodCharging.takeUnless { device.slotSaved(BatteryType.LEFT) }, slotStamp(device,BatteryType.LEFT,now), reduced = still)
+                    Charge(stringResource(AirR.string.airconnect_home_right),device.batteryRight,device.isRightPodCharging.takeUnless { device.slotSaved(BatteryType.RIGHT) }, slotStamp(device,BatteryType.RIGHT,now), reduced = still)
+                    Charge(stringResource(AirR.string.airconnect_popup_case),device.batteryCase,device.isCaseCharging.takeUnless { device.slotSaved(BatteryType.CASE) }, slotStamp(device,BatteryType.CASE,now), reduced = still)
                 }
                 if (device.isBatteryCached) Text(stringResource(R.string.battery_cached_label,
                     device.cachedBatteryFormatted(java.time.Instant.now())), style = MaterialTheme.typography.bodySmall)

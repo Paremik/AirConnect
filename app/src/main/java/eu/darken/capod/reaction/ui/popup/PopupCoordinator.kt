@@ -48,7 +48,10 @@ class PopupCoordinator @Inject constructor(
                     withContext(Dispatchers.Main.immediate) {
                         when (event) {
                             is PopUpReaction.Event.PopupShow -> window.show(event.device, event.returned, event.extracted)
-                            is PopUpReaction.Event.PopupHide -> window.close()
+                            is PopUpReaction.Event.PopupHide -> {
+                                val closing = event.closingCase
+                                if (closing != null) window.finishCase(closing) else window.close()
+                            }
                         }
                     }
                 },

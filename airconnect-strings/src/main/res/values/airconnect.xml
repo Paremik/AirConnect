@@ -83,4 +83,19 @@
     <string name="pearl_setup">Confirm on the home screen and select your profile. If needed, hold the widget to configure it.</string>
     <string name="pearl_black">AMOLED</string>
     <string name="pearl_ice">Ice</string>
+    <string name="ac_remove">Remove one earbud to verify the sensors.</string>
+    <string name="ac_return">Put it back to finish calibration.</string>
+    <string name="ac_first">Start only within 45 seconds of connecting, before any playback. A manual pause takes priority.</string>
+    <string name="ac_privacy">Profiles and optional history are stored locally. AirConnect requests no Internet access. Android backup is disabled. Share diagnostic files only with people you trust.</string>
+    <string name="ac_guide">Pair AirPods in Bluetooth settings. Allow nearby devices, then choose the paired device in Devices. Open the case near the phone. The case illustration stays open. Noise control requires a separate control connection.</string>
+    <string name="ac_changes">New in rc36 · Guided sensor check, clearer battery readings, local help and a simpler Bluetooth setup.</string>
+    <string name="ac_languages">AirConnect follows your system language. You can also choose a language in Android app settings if available.</string>
+    <string name="ac_languages_title">Language</string>
+    <string name="ac_languages_short">English · Polski · Русский · Українська</string>
+    <string name="ac_guide_title">Getting started</string>
+    <string name="ac_general">Appearance and notifications</string>
+    <string name="ac_nearby">Connect AirPods</string>
+    <string name="ac_access">Allow access to nearby devices to find AirPods and read their battery levels.</string>
+    <string name="ac_allow">Allow Bluetooth</string>
+    <string name="ac_ack">Command sent. The earbuds have not confirmed the active mode yet.</string>
 </resources>

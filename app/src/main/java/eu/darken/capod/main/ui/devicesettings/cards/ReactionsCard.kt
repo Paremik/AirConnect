@@ -93,7 +93,8 @@ internal fun ReactionsCard(
                 SettingsSwitchItem(
                     icon = Icons.TwoTone.PlayCircle,
                     title = stringResource(R.string.settings_start_music_on_wear_label),
-                    subtitle = stringResource(R.string.settings_start_music_on_wear_description),
+                    subtitle = stringResource(if (device.model == PodModel.AIRPODS_PRO3)
+                        AirR.string.ac_first else R.string.settings_start_music_on_wear_description),
                     checked = reactions.startMusicOnWear,
                     onCheckedChange = onStartMusicOnWearChange,
                     requiresUpgrade = !isPro,

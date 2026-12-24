@@ -37,8 +37,9 @@ fun PermissionCard(
     permission: Permission,
     onRequest: (Permission) -> Unit,
 ) {
-    val colors = if (permission.isScanBlocking) {
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    val nearby = permission == Permission.BLUETOOTH_SCAN || permission == Permission.BLUETOOTH_CONNECT
+    val colors = if (permission.isScanBlocking || nearby) {
+        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     } else {
         CardDefaults.cardColors()
     }
@@ -59,7 +60,7 @@ fun PermissionCard(
                     modifier = Modifier.padding(end = 12.dp),
                 )
                 Text(
-                    text = stringResource(permission.labelRes),
+                    text = stringResource(if (nearby) app.airconnect.strings.R.string.ac_nearby else permission.labelRes),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
@@ -67,7 +68,7 @@ fun PermissionCard(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = stringResource(permission.descriptionRes),
+                text = stringResource(if (nearby) app.airconnect.strings.R.string.ac_access else permission.descriptionRes),
                 style = MaterialTheme.typography.bodyMedium,
             )
 
@@ -77,7 +78,7 @@ fun PermissionCard(
                 onClick = { onRequest(permission) },
                 modifier = Modifier.align(Alignment.End),
             ) {
-                Text(text = stringResource(R.string.general_grant_permission_action))
+                Text(text = stringResource(if (nearby) app.airconnect.strings.R.string.ac_allow else R.string.general_grant_permission_action))
             }
         }
     }

@@ -32,6 +32,33 @@ class PopUpReactionLogicTest : BaseTest() {
     }
 
     @Test
+    fun `missing lid does not flicker and explicit close allows immediate reopen`() = kotlinx.coroutines.test.runTest {
+        val now = Instant.ofEpochSecond(1000)
+        val open = mockDevice(DualApplePods.LidState.OPEN, lastSeen = now)
+        val closed = mockDevice(DualApplePods.LidState.CLOSED, lastSeen = now)
+        every { closed.model } returns eu.darken.capod.pods.core.apple.PodModel.AIRPODS_PRO3
+        val source = kotlinx.coroutines.flow.MutableStateFlow<PodDevice?>(open)
+        val monitor = mockk<eu.darken.capod.monitor.core.DeviceMonitor> {
+            every { primaryDeviceByTier } returns source
+        }
+        val events = mutableListOf<PopUpReaction.Event>()
+        backgroundScope.launch {
+            PopUpReaction(monitor,mockk(),TestTimeSource(wallNow = now))
+                .monitorCase(kotlinx.coroutines.flow.flowOf(Unit)).toList(events)
+        }
+        testScheduler.runCurrent()
+        source.value = mockDevice(DualApplePods.LidState.UNKNOWN, lastSeen = now)
+        testScheduler.runCurrent()
+        events.single().shouldBeInstanceOf<PopUpReaction.Event.PopupShow>()
+        source.value = closed
+        testScheduler.runCurrent()
+        check(events.last().shouldBeInstanceOf<PopUpReaction.Event.PopupHide>().closingCase === closed)
+        source.value = open
+        testScheduler.runCurrent()
+        events.map { it is PopUpReaction.Event.PopupShow } shouldBe listOf(true,false,true)
+    }
+
+    @Test
     fun `first fresh OPEN from a previously absent device shows once`() = kotlinx.coroutines.test.runTest {
         val now = Instant.parse("2026-01-01T00:00:00Z")
         val open = mockDevice(DualApplePods.LidState.OPEN, lastSeen = now)

@@ -55,7 +55,7 @@ internal fun ProPreferences(device: PodDevice, caseChange: (Boolean) -> Unit, co
         }
         Text(stringResource(AirR.string.airconnect_animations), Modifier.padding(vertical = 12.dp),
             style = MaterialTheme.typography.titleMedium)
-        Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF19191B)) {
+        Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF19191B), contentColor = Color.White) {
             Column {
                 Option(Icons.Default.Inventory2, AirR.string.airconnect_lid, device.reactions.showPopUpOnCaseOpen, caseChange)
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
@@ -115,7 +115,7 @@ internal fun MorePreferences(device: PodDevice, appearance: () -> Unit, appSetti
     val context = LocalContext.current
     var history by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF19191B)) {
+        Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF19191B), contentColor = Color.White) {
             Column {
                 Link(Icons.Default.Notifications, AirR.string.airconnect_notifications) {
                     runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -127,7 +127,7 @@ internal fun MorePreferences(device: PodDevice, appearance: () -> Unit, appSetti
         }
         Text(stringResource(AirR.string.airconnect_advanced), Modifier.padding(vertical = 12.dp),
             style = MaterialTheme.typography.titleMedium)
-        Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF19191B)) {
+        Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF19191B), contentColor = Color.White) {
             Column {
                 Link(Icons.Default.History, AirR.string.airconnect_dock_history) { history = !history }
                 if (history) DockHistory(device)

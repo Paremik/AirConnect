@@ -97,7 +97,7 @@ fun GeneralSettingsScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(text = stringResource(R.string.settings_general_label)) },
+                title = { Text(text = stringResource(app.airconnect.strings.R.string.ac_general)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {
                         Icon(

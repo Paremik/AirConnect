@@ -1,16 +1,12 @@
 package eu.darken.capod.main.ui.overview.cards
 
-import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.IntOffset
 import eu.darken.capod.reaction.ui.popup.podOptions
 import eu.darken.capod.pods.core.apple.aap.AapPodState.BatteryType
 import app.airconnect.strings.R as AirR
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
-import eu.darken.capod.pods.core.apple.ble.devices.DualApplePods.LidState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloatAsState
@@ -220,7 +216,7 @@ private fun ModeStrip(device: PodDevice, send: ((Value) -> Unit)?) {
                 Value.TRANSPARENCY -> AirR.string.airconnect_ambient
             })
             val sent = device.aap?.unconfirmedAncRequest == mode
-            val confirmed = ready && current == mode && !sent
+            val confirmed = ready && current == mode && device.aap?.unconfirmedAncRequest == null
             val background by animateColorAsState(if (confirmed) Color.White else Color.Transparent, label = "mode")
             val tint = if (confirmed) Color.Black else if (ready) Color.White else Color.Gray
             val tile = RoundedCornerShape(17.dp)
@@ -236,6 +232,10 @@ private fun ModeStrip(device: PodDevice, send: ((Value) -> Unit)?) {
                 Text(label, color = tint, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
             }
         }
+    }
+    if (ready && device.pendingAncMode == null && device.aap?.unconfirmedAncRequest != null) {
+        Text(stringResource(AirR.string.ac_ack), style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp))
     }
     if (!ready && device.hasSelectedPairedDevice) Text(stringResource(if (device.isSystemConnected) AirR.string.airconnect_waiting_control else AirR.string.airconnect_mode_wait),
         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
@@ -261,32 +261,18 @@ private fun podLift(docked: Boolean?, returning: Boolean, extracting: Boolean, r
 }
 
 @Composable
-internal fun ProCase(device: PodDevice, modifier: Modifier, popup: Boolean = false, returned: Set<Pod> = emptySet(), extracted: Set<Pod> = emptySet()) {
-    key(device.profileId, device.isSystemConnected, device.audioSessionStart) {
-        CaseSession(device, modifier, popup, returned, extracted)
+internal fun ProCase(device: PodDevice, modifier: Modifier, returned: Set<Pod> = emptySet(), extracted: Set<Pod> = emptySet()) {
+    key(device.profileId, device.profileAddress) {
+        CaseSession(device, modifier, returned, extracted)
     }
 }
 
 @Composable
-private fun CaseSession(device: PodDevice, modifier: Modifier, popup: Boolean, returned: Set<Pod>, extracted: Set<Pod>) {
+private fun CaseSession(device: PodDevice, modifier: Modifier, returned: Set<Pod>, extracted: Set<Pod>) {
     val reduced = LocalContext.current.podOptions().getBoolean("motion.${device.profileId}",false)
-    val lid = device.caseLidState
     val leftDock = device.docked(Pod.LEFT)
     val rightDock = device.docked(Pod.RIGHT)
-    val closed = lid == LidState.CLOSED
-    val reveal = remember { Animatable(if (returned.isNotEmpty()) 1f else if ((popup && lid == LidState.OPEN) || closed) 0f else 1f) }
-    LaunchedEffect(closed,reduced) {
-        if (reduced) {
-            reveal.snapTo(if (closed) 0f else 1f)
-            return@LaunchedEffect
-        }
-        if (closed && returned.isNotEmpty()) kotlinx.coroutines.delay(850)
-        else if (closed && reveal.value > 0f) kotlinx.coroutines.delay(370)
-        reveal.animateTo(if (closed) 0f else 1f, tween(610))
-    }
-    val body = ImageBitmap.imageResource(R.drawable.pearl_body)
-    val cover = ImageBitmap.imageResource(R.drawable.pearl_lid)
-    val ear = ImageBitmap.imageResource(R.drawable.pearl_bud)
+    val art = ImageBitmap.imageResource(R.drawable.airconnect_pro_hero)
     val powered = device.isCaseCharging == true && !device.slotSaved(BatteryType.CASE)
     val light = remember { Animatable(.45f) }
     LaunchedEffect(powered, reduced) {
@@ -295,48 +281,54 @@ private fun CaseSession(device: PodDevice, modifier: Modifier, popup: Boolean, r
             light.animateTo(.45f, tween(780))
         } else light.snapTo(.45f)
     }
-    val left = podLift(leftDock ?: if ((popup || closed) && !device.isSystemConnected) true else null, Pod.LEFT in returned, Pod.LEFT in extracted, reduced)
-    val right = podLift(rightDock ?: if ((popup || closed) && !device.isSystemConnected) true else null, Pod.RIGHT in returned, Pod.RIGHT in extracted, reduced)
+    val left = podLift(leftDock ?: if (!device.isSystemConnected) true else null, Pod.LEFT in returned, Pod.LEFT in extracted, reduced)
+    val right = podLift(rightDock ?: if (!device.isSystemConnected) true else null, Pod.RIGHT in returned, Pod.RIGHT in extracted, reduced)
+    val outline = remember {
+        androidx.compose.ui.graphics.Path().apply {
+            moveTo(301f,304f)
+            cubicTo(222f,210f,270f,102f,364f,103f)
+            cubicTo(421f,103f,473f,139f,506f,189f)
+            cubicTo(551f,185f,595f,236f,593f,277f)
+            cubicTo(591f,304f,573f,332f,551f,355f)
+            cubicTo(522f,383f,454f,377f,424f,344f)
+            lineTo(404f,343f)
+            lineTo(439f,493f)
+            cubicTo(447f,524f,368f,541f,356f,506f)
+            close()
+        }
+    }
     Canvas(modifier) {
         val l = left.value
         val r = right.value
-        val open = reveal.value
-        val zoom = if (popup && extracted.isEmpty() && returned.isEmpty()) 1f - maxOf(l,r).coerceIn(0f,1f) else 0f
-        val ratio = minOf(size.width / 438f, size.height / (605f - zoom * 219f))
-        translate(size.width / 2f, size.height / 2f + (118f - 109f * zoom) * ratio) {
+        val zoom = if (extracted.isEmpty() && returned.isEmpty())
+            1f - maxOf(l,r).coerceIn(0f,1f) else 0f
+        val ratio = minOf(size.width / (1110f - zoom * 210f), size.height / (1210f - zoom * 460f))
+        translate(size.width / 2 - 627f * ratio, size.height / 2 - (615f + zoom * 185f) * ratio) {
             scale(ratio, ratio, Offset.Zero) {
-                fun frame(sheet: ImageBitmap, cols: Int, rows: Int, fraction: Float, x: Int, y: Int) {
-                    val i = ((cols * rows - 1) * fraction.coerceIn(0f,1f)).roundToInt()
-                    val dim = IntSize(sheet.width / cols, sheet.height / rows)
-                    drawImage(sheet, IntOffset(i % cols * dim.width, i / cols * dim.height),
-                        dim, IntOffset(x,y), dim)
-                }
-                drawOval(Brush.radialGradient(listOf(Color(0x405A637E),Color.Transparent),
-                    Offset(0f,159f),190f), Offset(-186f,141f),androidx.compose.ui.geometry.Size(372f,40f))
-                fun DrawScope.bud(lift: Float) {
-                    val depth = 1f - lift
-                    val arc = 4f * depth * lift
-                    translate(-106f + 20f * depth - 13f * arc, -321f * lift - 28f * depth) {
-                        scale(1f - .16f * depth, Offset.Zero) {
-                            rotate(9f * arc, Offset.Zero) { frame(ear,5,3,lift,-88,-76) }
+                // The case is an illustration. Only the earbuds move.
+                clipRect(0f,0f,1254f,758f) {
+                    clipRect(0f,534f,1254f,758f) { drawImage(art) }
+                    fun DrawScope.bud(lift: Float) {
+                        val depth = 1f - lift
+                        val arc = 4f * depth * lift
+                        translate(30f * depth - 22f * arc, depth * 458f) {
+                            rotate(9f * arc, Offset(427f,310f)) {
+                                scale(1f - .14f * depth, Offset(427f,310f)) {
+                                    clipPath(outline) { drawImage(art) }
+                                }
+                            }
                         }
                     }
+                    bud(l)
+                    scale(-1f,1f,Offset(627f,0f)) { bud(r) }
                 }
-                fun lidFrame() = frame(cover,6,5,open,-200,-223)
-                if (open >= .42f) lidFrame()
-                clipRect(-230f,-431f,230f,0f) {
-                    if (open > .05f || l > .05f) bud(l)
-                    if (open > .05f || r > .05f) scale(-1f,1f,Offset.Zero) { bud(r) }
-                }
-                if (open < .42f) lidFrame()
-                frame(body,1,1,0f,-200,-4)
-                val center = Offset(0f,44f)
-                drawCircle(Color(0xFF93949B),4f,center)
+                clipRect(0f,758f,1254f,1254f) { drawImage(art) }
                 if (powered) {
+                    val center = Offset(627f,842f)
                     val amber = Color(0xFFFF992E)
                     drawCircle(Brush.radialGradient(listOf(amber.copy(alpha=light.value), Color.Transparent),
-                        center,19f),19f,center)
-                    drawCircle(amber,4f,center)
+                        center,40f),40f,center)
+                    drawCircle(amber,8f,center)
                 }
             }
         }
@@ -386,7 +378,7 @@ internal fun DockHistory(device: PodDevice) {
 }
 
 @Composable
-private fun slotStamp(device: PodDevice, slot: BatteryType, now: Instant): String? {
+internal fun slotStamp(device: PodDevice, slot: BatteryType, now: Instant): String? {
     val at = device.slotTime(slot) ?: return null
     val date = java.util.Date.from(at)
     val context = LocalContext.current

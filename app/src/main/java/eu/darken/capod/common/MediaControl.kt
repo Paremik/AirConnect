@@ -39,6 +39,8 @@ class MediaControl @Inject constructor(
      * (e.g. user manually resumed) could trigger a stray play-key dispatch on the next pod-in.
      */
     @Volatile private var capPaused: Boolean = false
+    @Volatile internal var lastMusicAt: java.time.Instant? = null
+        private set
     @Volatile private var lastKnownMusicActive: Boolean = false
 
     /**
@@ -68,6 +70,7 @@ class MediaControl @Inject constructor(
             // at the receiver; when that happens capPaused stays stale and costs one redundant
             // (idempotent) MEDIA_PLAY on a later pod-in — the same cost as before, just rarer.
             val nowActive = configs.any { it.isMusicStream() }
+            if (nowActive || lastKnownMusicActive) lastMusicAt = java.time.Instant.now()
             if (!lastKnownMusicActive && nowActive) {
                 // Music started by some source (could be us via sendPlay or someone else).
                 // Either way, our pause memory is stale — drop it so a future pod-in doesn't
@@ -108,6 +111,7 @@ class MediaControl @Inject constructor(
         audioCallbackHandler.post {
             audioManager.registerAudioPlaybackCallback(playbackCallback, audioCallbackHandler)
             lastKnownMusicActive = audioManager.isMusicActive
+            if (lastKnownMusicActive) lastMusicAt = java.time.Instant.now()
             log(TAG, INFO) { "Playback callback registered on ${Thread.currentThread().name}" }
         }
     }

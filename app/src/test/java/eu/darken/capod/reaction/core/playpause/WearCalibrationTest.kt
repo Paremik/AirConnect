@@ -8,6 +8,28 @@ import java.time.Instant
 
 class WearCalibrationTest {
     private val session = Instant.EPOCH
+    @Test fun firstWearNeverOverridesObservedPlaybackOrRepeats() {
+        val gate = FirstWear()
+        val now = session.plusSeconds(10)
+        check(gate.allowed(session, null, now))
+        check(!gate.allowed(session, session, now))
+        check(!gate.allowed(session, null, session.plusSeconds(46)))
+        gate.consume(session)
+        check(!gate.allowed(session, null, now))
+        check(gate.allowed(now, session, now))
+    }
+    @Test fun staleOrUnrelatedReportsCannotFinishTraining() {
+        val a = session.plusSeconds(10)
+        val b = a.plusSeconds(1)
+        val gate = WearCheck(session, a)
+        check(!gate.verified(session,a,true to false))
+        check(!gate.verified(session,b,true to true))
+        check(!gate.verified(session,b,false to true))
+        check(!gate.verified(session,b,true to true))
+        check(!gate.verified(a,b.plusSeconds(1),true to true))
+        check(gate.verified(session,b.plusSeconds(1),true to true))
+    }
+
     @Test fun stable() {
         check(FitTrial(session,0).apply { sample(12000,session,true) }.result(12000) == 1100L)
     }

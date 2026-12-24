@@ -123,6 +123,9 @@ fun OverviewScreenHost(vm: OverviewViewModel = hiltViewModel()) {
     // Permission handling
     var awaitingPermission by rememberSaveable { mutableStateOf(false) }
 
+    val nearbyLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { vm.onPermissionResult() }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
@@ -141,6 +144,9 @@ fun OverviewScreenHost(vm: OverviewViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) {
         vm.requestPermissionEvent.collect { permission ->
             when (permission) {
+                Permission.BLUETOOTH_SCAN, Permission.BLUETOOTH_CONNECT -> nearbyLauncher.launch(
+                    arrayOf(Permission.BLUETOOTH_SCAN.permissionId, Permission.BLUETOOTH_CONNECT.permissionId)
+                )
                 Permission.IGNORE_BATTERY_OPTIMIZATION -> {
                     awaitingPermission = true
                     context.startActivity(
@@ -228,7 +234,7 @@ fun OverviewScreen(
     onReviewNow: (() -> Unit)? = null,
     onReviewDismiss: () -> Unit = {},
 ) {
-    MaterialTheme(colorScheme = eu.darken.capod.main.ui.overview.cards.amoledColors) {
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme) {
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -310,7 +316,9 @@ fun OverviewScreen(
             ) {
                 // 1. Permission cards
                 items(
-                    items = state.permissions.sortedByDescending { it.isScanBlocking },
+                    items = state.permissions.filterNot {
+                        it == Permission.BLUETOOTH_CONNECT && Permission.BLUETOOTH_SCAN in state.permissions
+                    }.sortedByDescending { it == Permission.BLUETOOTH_SCAN || it == Permission.BLUETOOTH_CONNECT || it.isScanBlocking },
                     key = { it.permissionId },
                 ) { permission ->
                     PermissionCard(

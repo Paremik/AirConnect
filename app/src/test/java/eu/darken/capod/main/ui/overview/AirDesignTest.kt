@@ -12,6 +12,8 @@ import eu.darken.capod.main.ui.devicesettings.DeviceSettingsScreen
 import eu.darken.capod.main.ui.devicesettings.previewFullState
 import eu.darken.capod.pods.core.apple.PodModel
 import org.junit.Test
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import eu.darken.capod.reaction.ui.popup.*
 import eu.darken.capod.main.ui.devicesettings.ProPreferences
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +26,17 @@ import testhelpers.compose.BaseComposeRobolectricTest
 
 @Config(qualifiers = "en-rUS-w390dp-h844dp-night-xhdpi")
 class AirDesignTest : BaseComposeRobolectricTest() {
+    @Test fun continueStaysVisibleOnSmallDisplay() {
+        var next = false
+        composeRule.setContent {
+            androidx.compose.foundation.layout.Box(Modifier.size(320.dp,480.dp)) {
+                eu.darken.capod.main.ui.onboarding.OnboardingScreen({}, { next = true })
+            }
+        }
+        composeRule.onNodeWithText("Continue").assertIsDisplayed().performClick()
+        composeRule.runOnIdle { check(next) }
+    }
+
     @Test fun overview() {
         val device = MockPodDataProvider.dualPodFullyLoaded().copy(
             isSystemConnected = true, label = "My AirPods", profileAddress = "02:00:00:00:00:01",
@@ -89,6 +102,49 @@ class AirDesignTest : BaseComposeRobolectricTest() {
     private fun pro3() = MockPodDataProvider.dualPodBatteries(model = PodModel.AIRPODS_PRO3).copy(
         isSystemConnected = true, profileAddress = "02:00:00:00:00:01",
     )
+
+    @Test fun popupSlidesInAndFadesOutOnCloseAndCanReopen() {
+        val target = androidx.compose.runtime.mutableStateOf(PopUpTarget(true,1L))
+        val state = PopUpOverlayState()
+        val device = pro3()
+        var finished = 0L
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            PopUpOverlay(device, target.value, {}, { finished = it }, 0.dp, state = state)
+        }
+        fun advance(ms: Long) {
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            composeRule.mainClock.advanceTimeBy(ms)
+        }
+        advance(160)
+        check(state.alpha > 0f && state.alpha < 1f)
+        advance(400)
+        check(state.alpha == 1f && state.offsetPx == 0f)
+        composeRule.runOnIdle { target.value = PopUpTarget(false,1L) }
+        advance(128)
+        check(state.alpha > 0f && state.alpha < 1f && state.offsetPx > 0f)
+        advance(300)
+        check(state.alpha == 0f && finished == 1L)
+        composeRule.runOnIdle { target.value = PopUpTarget(true,2L) }
+        advance(500)
+        check(state.alpha == 1f && state.offsetPx == 0f)
+    }
+
+    @Test fun closeDismissesWithoutWaitingForLidAndAllowsReopening() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val window = PopUpWindow(context, io.mockk.mockk(relaxed = true))
+        val d = pro3()
+        window.isMainActivityVisible = true
+        composeRule.setContent { MaterialTheme { window.ForegroundHost(Modifier) } }
+        composeRule.runOnIdle { window.show(d) }
+        composeRule.onNodeWithText("Case").assertIsDisplayed()
+        composeRule.runOnIdle { window.finishCase(d) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Case").assertDoesNotExist()
+        composeRule.runOnIdle { window.show(d) }
+        composeRule.onNodeWithText("Case").assertIsDisplayed()
+        composeRule.runOnIdle { window.close() }
+    }
 
     @Test fun popupHasThreeReadingsAndDismisses() {
         var closed = false
